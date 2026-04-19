@@ -10,8 +10,7 @@ const bookingForm = document.getElementById('booking-form');
 
 let currentLang = 'en';
 
-// Change l'apparence du header au scroll pour assurer que le menu reste visible et lisible 
-// même lorsque l'utilisateur parcourt des sections aux fonds clairs.
+// Change l'apparence du header au scroll
 window.addEventListener('scroll', () => {
     if (window.scrollY > 100) {
         header.classList.add('scrolled');
@@ -20,8 +19,7 @@ window.addEventListener('scroll', () => {
     }
 });
 
-// Bascule l'affichage du menu mobile pour offrir une navigation ergonomique sur smartphone 
-// tout en économisant de l'espace vertical.
+// Bascule l'affichage du menu mobile
 hamburger.addEventListener('click', () => {
     navLinks.classList.toggle('active');
     hamburger.innerHTML = navLinks.classList.contains('active') 
@@ -29,8 +27,7 @@ hamburger.addEventListener('click', () => {
         : '<i class="fas fa-bars"></i>';
 });
 
-// Ferme automatiquement le menu après un clic sur un lien pour fluidifier la navigation 
-// et rediriger l'utilisateur vers la section choisie sans obstruction.
+// Ferme le menu mobile après un clic
 document.querySelectorAll('.nav-links a').forEach(link => {
     link.addEventListener('click', () => {
         navLinks.classList.remove('active');
@@ -38,12 +35,69 @@ document.querySelectorAll('.nav-links a').forEach(link => {
     });
 });
 
+// ==========================================
+// SYSTÈME DE PRÉ-ÉCOUTE AUDIO (Play Preview)
+// ==========================================
+
+// Une seule instance audio pour garantir qu'un seul son joue à la fois (meilleure UX).
+let currentAudio = new Audio();
+let currentlyPlayingCard = null;
+
+document.querySelectorAll('.music-card').forEach(card => {
+    const playOverlay = card.querySelector('.play-overlay');
+    const audioUrl = card.getAttribute('data-audio');
+    const playIcon = playOverlay.querySelector('i');
+
+    playOverlay.addEventListener('click', (e) => {
+        // Empêche le lien "Listen Now" de s'ouvrir si on clique sur l'overlay
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Si on clique sur la chanson déjà en cours de lecture : on met en PAUSE
+        if (currentlyPlayingCard === card) {
+            if (currentAudio.paused) {
+                currentAudio.play();
+                card.classList.add('playing');
+                playIcon.classList.replace('fa-play', 'fa-pause');
+            } else {
+                currentAudio.pause();
+                card.classList.remove('playing');
+                playIcon.classList.replace('fa-pause', 'fa-play');
+            }
+        } else {
+            // Si on clique sur une NOUVELLE chanson :
+            
+            // 1. Arrêter la précédente si elle existe
+            if (currentlyPlayingCard) {
+                currentlyPlayingCard.classList.remove('playing');
+                currentlyPlayingCard.querySelector('.play-overlay i').classList.replace('fa-pause', 'fa-play');
+            }
+
+            // 2. Charger et jouer la nouvelle
+            currentAudio.src = audioUrl;
+            currentAudio.play();
+            
+            // 3. Mettre à jour l'état visuel
+            card.classList.add('playing');
+            playIcon.classList.replace('fa-play', 'fa-pause');
+            currentlyPlayingCard = card;
+        }
+    });
+});
+
+// Réinitialise l'icône quand la musique se termine naturellement
+currentAudio.addEventListener('ended', () => {
+    if (currentlyPlayingCard) {
+        currentlyPlayingCard.classList.remove('playing');
+        currentlyPlayingCard.querySelector('.play-overlay i').classList.replace('fa-pause', 'fa-play');
+        currentlyPlayingCard = null;
+    }
+});
+
 let currentSlide = 0;
 const slides = document.querySelectorAll('.slide');
 const totalSlides = slides.length;
 
-// Met à jour la position du conteneur de slides par translation horizontale 
-// pour créer un effet de transition fluide entre les photos de la galerie.
 function updateSlider() {
     sliderContainer.style.transform = `translateX(-${currentSlide * 100}%)`;
 }
@@ -58,15 +112,11 @@ prevBtn.addEventListener('click', () => {
     updateSlider();
 });
 
-// Automatise le défilement pour dynamiser la présentation visuelle du ministère 
-// sans nécessiter une action constante de la part de l'utilisateur.
 setInterval(() => {
     currentSlide = (currentSlide + 1) % totalSlides;
     updateSlider();
 }, 5000);
 
-// Permet aux utilisateurs internationaux de choisir leur langue préférée 
-// en mettant à jour dynamiquement le contenu via les attributs data-lang.
 function switchLanguage(lang) {
     currentLang = lang;
     
@@ -106,15 +156,8 @@ function switchLanguage(lang) {
 langEnBtn.addEventListener('click', () => switchLanguage('en'));
 langFrBtn.addEventListener('click', () => switchLanguage('fr'));
 
-// ==========================================
-// CONNEXION AU BACKEND - Formulaire de Réservation
-// ==========================================
-
-// Point d'accès centralisé pour faciliter la maintenance et le changement d'environnement (dev/prod).
 const API_URL = 'http://localhost:5000/api';
 
-// Fournit un retour visuel immédiat à l'utilisateur pour confirmer l'envoi 
-// ou signaler une erreur sans interrompre la navigation.
 function showNotification(message, type = 'success') {
     const existing = document.getElementById('booking-notification');
     if (existing) existing.remove();
@@ -150,8 +193,6 @@ function showNotification(message, type = 'success') {
     }, 5000);
 }
 
-// Gère la soumission asynchrone pour éviter le rechargement de la page 
-// et améliorer l'expérience utilisateur (UX) lors de l'envoi de données.
 bookingForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
@@ -161,8 +202,6 @@ bookingForm.addEventListener('submit', async (e) => {
     const event_type = document.getElementById('event-type').value;
     const message    = document.getElementById('message').value.trim();
 
-    // Désactive le bouton pour éviter les doubles soumissions accidentelles 
-    // qui pourraient créer des doublons dans la base de données.
     const submitBtn = bookingForm.querySelector('button[type="submit"]');
     const originalText = submitBtn.textContent;
     submitBtn.textContent = currentLang === 'en' ? 'Sending...' : 'Envoi en cours...';
@@ -204,8 +243,6 @@ bookingForm.addEventListener('submit', async (e) => {
     }
 });
 
-// Assure une transition douce vers les différentes sections de la page 
-// au lieu d'un saut brusque, améliorant ainsi le confort visuel.
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
         e.preventDefault();
